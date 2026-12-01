@@ -4241,7 +4241,8 @@ function updateWorld(dt){
   const F=g.fighters;
   for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){
     const a=F[i],b=F[j];
-    if(a.hp<=0||b.hp<=0||Math.abs(a.y-b.y)>70||a.state==='roll'||b.state==='roll'||(a.atk&&a.atk.pass)||(b.atk&&b.atk.pass))continue;
+    // the practice dummy is pinned in place, so it can't be pushed: fighters walk through it instead of getting stuck against it
+    if(a.hp<=0||b.hp<=0||Math.abs(a.y-b.y)>70||a.state==='roll'||b.state==='roll'||(a.atk&&a.atk.pass)||(b.atk&&b.atk.pass)||a.dummy||b.dummy)continue;
     const min=28*(a.scale+b.scale)/2,dx=b.x-a.x;
     if(Math.abs(dx)<min){
       const push=(min-Math.abs(dx))/2,sg=dx>=0?1:-1;
