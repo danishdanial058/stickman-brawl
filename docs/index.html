@@ -4473,7 +4473,14 @@ function fire(who,act){
   f.inp[act]=act==='jump'?.16:.2;
   if(act==='dodge')f.inp.dodgeDir=tapDir[who]||0;
 }
-function clearHolds(){for(const h of [hold.p1,hold.p2,virt,gpH])for(const k in h)h[k]=false;for(const b of document.querySelectorAll('.key.on'))b.classList.remove('on');if(typeof joyReset==='function'&&joy.id!==null)joyReset();}
+// each key that holds a direction/block is remembered while it is down, so releasing one key (Left Arrow)
+// no longer cancels another key doing the same thing that is still held (A)
+const keyDown={};
+function holdsFromKeys(){
+  for(const who of ['p1','p2'])for(const a in HOLDS)hold[who][a]=false;
+  for(const c in keyDown){const [who,act]=keyDown[c];hold[who][act]=true;}
+}
+function clearHolds(){for(const c in keyDown)delete keyDown[c];for(const h of [hold.p1,hold.p2,virt,gpH])for(const k in h)h[k]=false;for(const b of document.querySelectorAll('.key.on'))b.classList.remove('on');if(typeof joyReset==='function'&&joy.id!==null)joyReset();}
 document.addEventListener('keydown',e=>{
   if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
   if(g.mv&&e.code==='Escape'){e.preventDefault();mvStop();return;}
@@ -4482,13 +4489,12 @@ document.addEventListener('keydown',e=>{
   if(!k)return;
   if(playingNow())e.preventDefault();
   const who=k[0],act=k[1];
-  if(HOLDS[act])hold[who][act]=true;
+  if(HOLDS[act]){keyDown[e.code]=k;holdsFromKeys();}
   if(!e.repeat)pressAct(who,act);
 });
+// releases always count, even if focus has moved to a text field, so a hold can't get stuck on
 document.addEventListener('keyup',e=>{
-  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
-  const k=keyAction(e.code);
-  if(k&&HOLDS[k[1]])hold[k[0]][k[1]]=false;
+  if(keyDown[e.code]){delete keyDown[e.code];holdsFromKeys();}
 });
 window.addEventListener('blur',clearHolds);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!g.paused&&playingNow())pauseToggle();});
